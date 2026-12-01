@@ -1,0 +1,3 @@
+*.hex
+.vscode/
+__pycache__/
