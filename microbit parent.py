@@ -1,7 +1,7 @@
 from microbit import *
 import radio
 import random
-
+import log
 
 # --------------------------------------------------------------------------------------
 # À partir d'ici, les images qui seront utilisées dans le programme
@@ -76,44 +76,44 @@ dortfade0 = Image("01110:"
 
 
 lait = Image("00900:"
+             "09990:"
              "09090:"
-             "90009:"
-             "90009:"
+             "09990:"
              "09990:")
 
 
 laitfade4 = Image("00800:"
+                  "08880:"
                   "08080:"
-                  "80008:"
-                  "80008:"
+                  "08880:"
                   "08880:")
 
 
 laitfade3 = Image("00600:"
+                  "06660:"
                   "06060:"
-                  "60006:"
-                  "60006:"
+                  "06660:"
                   "06660:")
 
 
 laitfade2 = Image("00400:"
+                  "04440:"
                   "04040:"
-                  "40004:"
-                  "40004:"
+                  "04440:"
                   "04440:")
 
 
 laitfade1 = Image("00200:"
+                  "02220:"
                   "02020:"
-                  "20002:"
-                  "20002:"
+                  "02220:"
                   "02220:")
 
 
 laitfade0 = Image("00100:"
+                  "01110:"
                   "01010:"
-                  "10001:"
-                  "10001:"
+                  "01110:"
                   "01110:")
 
 
@@ -246,7 +246,10 @@ def repondre_requete_prise_lait():
         message = receive_packet(message, cle_session)
         if message[2][4:] == "vouloir":
             send_packet(cle_session, "compte_prise_lait", str(compteur_prises_lait))
-        
+
+
+
+    
 
 # --------------------------------------------------------------------------------------
 # À partir d'ici, les définitions de fonctions servant à crypter la communication
@@ -445,6 +448,7 @@ motdepasse = "12345"
 cle_session = ""
 
 
+
 compteur_prises_lait = 0
 
 
@@ -458,6 +462,8 @@ display.scroll("mot de passe ?")
 display.show("?")
 
 while True:
+
+    
     
     dans_menus = True
     dans_ss_menu_prises_lait = False
@@ -537,10 +543,16 @@ while True:
         if button_b.was_pressed():
             if ss_menu_actuel == incrementer_prise_lait:
                 compteur_prises_lait += 1
+                display.show(Image.YES)
+                sleep(500)
+                display.show(ss_menu_actuel)
 
                 
             if ss_menu_actuel == decrementer_prise_lait and compteur_prises_lait > 0:
                 compteur_prises_lait -= 1
+                display.show(Image.YES)
+                sleep(500)
+                display.show(ss_menu_actuel)
 
                 
             if ss_menu_actuel == 'reset' and confirmation_reset():
@@ -594,7 +606,7 @@ while True:
 
         
 
-
+    
 
 
 
@@ -604,9 +616,22 @@ while True:
 # fonctionnalités supplémentaires
 
 # si sommeil tres agite que faire alarme parent ? chanson bebe ?
-# sensibilité des mesures sons et mouvements et completer avec chute libre
 
 
+# image plus parlante
+# meilleur interface pour meilleut comprehension de l utilisateur
 
+# mot de passe sur micro bit bebe
+# establish connexion automatique
+# sensibilité des mesures sons et mouvements et completer avec chute libre 
+
+
+# readme félix
+# commentaire code félix
+# sensibilté capteurs
+
+# rapport tom
+# power point reho
+# vidéo nous tous
 
             

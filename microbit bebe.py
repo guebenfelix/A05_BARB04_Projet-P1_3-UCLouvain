@@ -2,6 +2,7 @@ from microbit import *
 import radio
 import random
 
+
 image_b = Image("99900:"
                 "90900:"
                 "99990:"
@@ -25,6 +26,12 @@ lune = Image("09990:"
              "99009:"
              "09990:")
 
+wifi = Image("99900:"
+              "00090:"
+              "99009:"
+              "00909:"
+              "90909:")
+
 
 
 def mesurer_son_et_mouvements(niveau_sonore, marge_de_mouvements, acceleration_initiale):
@@ -42,7 +49,6 @@ def mesurer_sommeil_bebe():
         return('agite')
     if mesurer_son_et_mouvements(-1, 12, acceleration_initiale):
         return('sommeil')
-
 
 
 
@@ -246,7 +252,7 @@ def main():
 # --------------------------------------------------------------------------------------
 # À partir d'ici, la partie du code s'exécutant
 # --------------------------------------------------------------------------------------
-phase_de_test_ne_pas_utiliser_radio = True # !!!!!!!!!!!!!!!!!! en phase de test, égale à False pour plus de faciliter !!!!!!!!!!!!!!!!
+
 
 l_nonces_utilise = []
 l_nonces_recu = []
@@ -267,7 +273,7 @@ phase_mesurer_sommeil = False
 
 
 while True:
-
+    display.show(Image.HAPPY)
     if button_b.was_pressed():
         send_packet(cle_session, "adef", "vouloir")
 
@@ -293,9 +299,8 @@ while True:
         sleep(1000)
         message_etat_sommeil = mesurer_sommeil_bebe()
         print(message_etat_sommeil)
-        if phase_de_test_ne_pas_utiliser_radio:
-            send_packet(cle_session, "a définir", message_etat_sommeil)
-        display.scroll('-')
+        send_packet(cle_session, "a définir", message_etat_sommeil)
+        display.scroll("..")
         display.clear()
         
         message = radio.receive()# arrêter d'analyser les sommeil
