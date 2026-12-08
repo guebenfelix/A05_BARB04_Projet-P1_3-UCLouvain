@@ -1,10 +1,9 @@
 from microbit import *
 import radio
 import random
-import log
 
 # --------------------------------------------------------------------------------------
-# À partir d'ici, les images qui seront utilisées dans le programme
+# Ci-dessous, les images qui seront affichés sur l'écran LED du Micro:bit
 # --------------------------------------------------------------------------------------
 
 wifi3 = Image("99900:"
@@ -183,12 +182,15 @@ images_confirmation = [image_confirmation1, image_confirmation2, image_confirmat
 
 
 # --------------------------------------------------------------------------------------
-# À partir d'ici, les définitions de fonctions utilisées dans le programme
+# Ci-dessous, les définitions des fonctions utilisées dans le programme
 # --------------------------------------------------------------------------------------
 
 
 
 def confirmation_reset():
+    """
+    Vérifie que l'utilisateur enfonce le bouton B pendant plusieurs secondes.
+    """
     display.clear()
     check = 0
     if button_b.is_pressed():
@@ -198,10 +200,19 @@ def confirmation_reset():
                 sleep(800)
                 check += 1
     if check == 4:
+        for i in range(0, 5): # Petite animation pour confirmer l'exécution du reset
+            sleep(250)
+            display.show(image_confirmation_reussi)
+            sleep(250)
+            display.show(image_confirmation4)
         return True
+    return False
 
 
 def transition(image, changement):
+    """
+    Fait progressivement disparaitre une image puis apparaitre une autre.
+    """
     l_lait = [laitfade0, laitfade1, laitfade2, laitfade3, laitfade4]
     l_dort = [dortfade0, dortfade1, dortfade2, dortfade3, dortfade4]
 
@@ -222,37 +233,51 @@ def transition(image, changement):
 
         
 def verifier_mot_passe():
-    display.show("?")
-    if button_a.was_pressed():
-        mot_passe_rentre.append('a')
-        
-    if button_b.was_pressed():
-        mot_passe_rentre.append('b')
+    """
+    Vérifie que l'utilisateur rentre le bon mot de passe. Nombres d'essais infinis.
+    """
+    mot_de_passe = ['a', 'b', 'a']
+    mot_passe_rentre = []
     
-    if mot_passe_rentre == mot_de_passe:
-        display.show(Image.YES)
-        sleep(1100)
-        return True
-    if len(mot_passe_rentre) == len(mot_de_passe):
-        display.show(Image.NO)
-        mot_passe_rentre.clear()
-        sleep(500)
-        display.clear()
+    display.scroll("mot de passe")
+    while True:
+        display.show("?")
+
+        if button_a.was_pressed():
+            mot_passe_rentre.append('a')
+            
+        if button_b.was_pressed():
+            mot_passe_rentre.append('b')
+        
+        if mot_passe_rentre == mot_de_passe:
+            display.show(Image.YES)
+            sleep(1100)
+            return True
+        
+        if len(mot_passe_rentre) == len(mot_de_passe):
+            display.show(Image.NO)
+            mot_passe_rentre.clear()
+            sleep(500)
+            display.clear()
 
 
 def repondre_requete_prise_lait():
+    """
+    Envoie à l'autre micro:bit (seulement lorsqu'il le demande) le nombres de prises de lait.
+    """
     message = radio.receive()
     if message:
         message = receive_packet(message, cle_session)
-        if message[2][4:] == "vouloir":
-            send_packet(cle_session, "compte_prise_lait", str(compteur_prises_lait))
+        if message[0] == "LAI1":
+            send_packet(cle_session, "LAI2", str(compteur_prises_lait))
 
 
 
     
 
 # --------------------------------------------------------------------------------------
-# À partir d'ici, les définitions de fonctions servant à crypter la communication
+# Ci-desous, les définitions des fonctions servant à crypter la communication.
+# La majorité d'entre-elles reçues dans le fichier "Parent/Baby_side_challenge.py"
 # --------------------------------------------------------------------------------------
 
 
@@ -336,12 +361,10 @@ def send_packet(key, type, content):
     """
     
     nonce = choisir_nonce()
-    print(nonce)
     contenu = nonce + content
     message = str(type) + "|" + str(len(contenu)) + "|" + str(contenu)
-    print("envoie de ", message)
     message_crypte = vigenere(message, key)
-    
+    print(message_crypte)
     radio.send(message_crypte)
 
 
@@ -377,7 +400,6 @@ def receive_packet(packet_received, key):
     """
     message_decrypte = unpack_data(packet_received, key)
     message_decrypte = message_decrypte.split("|")
-    print("Décrypter le message et extrait  : ", message_decrypte[2][4:])
     if verifier_nonce(message_decrypte[2][:4]):
         return message_decrypte
 
@@ -391,23 +413,7 @@ def calculate_challenge_response(challenge):
 	:return (srt)challenge_response:   Réponse au challenge
     """
     reponse_challenge = vigenere(challenge, motdepasse)
-    print("Calculer la réponse au challenge avec vigenere : ", reponse_challenge)
     return reponse_challenge
-
-
-def verifier_nonce(nonce_recu):
-        if nonce_recu not in l_nonces_recu:
-            print("Le nonce", nonce_recu,"n'a jamais été recu auparavant\n")
-            l_nonces_recu.append(nonce_recu)
-            return True
-        return False
-
-
-def choisir_nonce():
-    while True:
-        nonce_candidat = str(random.randint(1000, 9999))
-        if nonce_candidat not in l_nonces_utilise:
-            return nonce_candidat
 
         
 #Ask for a new connection with a micro:bit of the same group
@@ -419,52 +425,75 @@ def establish_connexion(key):
     :param (str) key:                  Clé de chiffrement
 	:return (srt)challenge_response:   Réponse au challenge
     """
-    
+    display.show(wifi1)
+    sleep(1000)
+    display.show(wifi2)
+    sleep(1000)
+    radio.on()
+    radio.config(group=5)
     while True:
-        message = radio.receive()
-        print(message)
-        if message:
-            print("En attente d'un message ...")
-            print("Reçu le message : ", message)
-            message = receive_packet(message, key)
-            challenge = message[2][4:]
-            challenge_response = calculate_challenge_response(challenge)
-            hash_challenge_response = hashing(challenge_response)
-            print("Calculer le hash de la réponse du challenge : ", hash_challenge_response)
-            send_packet(key, "0x01", hash_challenge_response)
-            print("Envoyez le hash de la réponse du challenge")
-            cle_session = motdepasse + challenge_response
-            print("Fabriqué une clé de session avec le mot de passe et la réponse du challenge : ", cle_session)
-            return cle_session
+        sleep(100)
+        message_recu = radio.receive()
+        if message_recu != None:
+            message_decrypte = receive_packet(message_recu, key)
+            type_message = message_decrypte[0]
+            if type_message == "0x01":
+                challenge = message_decrypte[2][4:]
+                challenge_response = calculate_challenge_response(challenge)
+                hash_challenge_response = hashing(challenge_response)
+                send_packet(key, "0x01", hash_challenge_response)
+                cle_session = motdepasse + challenge_response
+                display.show(wifi3)
+                sleep(2000)
+                return cle_session
+
+
+def verifier_nonce(nonce_recu):
+        """
+        Vérifie que le nonce fourni en paramètre n'est pas un nonce déjà reçu.
+        """
+        if nonce_recu not in l_nonces_recu:
+            l_nonces_recu.append(nonce_recu)
+            return True
+        return False
+
+
+def choisir_nonce():
+    """
+    Retourne un nonce aléatoire de 4 chiffres différent des nonces précédemment utilisés.
+    """
+    while True:
+        nonce_candidat = str(random.randint(1000, 9999))
+        if nonce_candidat not in l_nonces_utilise:
+            return nonce_candidat
 
 
 # --------------------------------------------------------------------------------------
-# À partir d'ici, la partie du code s'exécutant
+# Ci-dessous, la partie du code s'exécutant.
 # --------------------------------------------------------------------------------------
     
 l_nonces_utilise = []
 l_nonces_recu = []
-motdepasse = "12345"
+motdepasse = "65482"
 cle_session = ""
-
 
 
 compteur_prises_lait = 0
 
 
-phase_verification_mot_de_passe = True # !!!!!!!!!!!!!!!!!!!!!!!!!!!! en phase de test, égale à False pour plus de faciliter !!!!!!!!!!!!!!!!
-mot_passe_rentre = []
-
+verification_mot_de_passe = True
+mot_de_passe_correct = False
 
 display.show(image_p)
-sleep(5000)
-display.scroll("mot de passe ?")
-display.show("?")
 
-while True:
-
-    
-    
+while verification_mot_de_passe:
+    if button_b.was_pressed():
+        if verifier_mot_passe():
+            cle_session = establish_connexion(motdepasse)
+            verification_mot_de_passe = False
+            mot_de_passe_correct = True
+            
+while mot_de_passe_correct:
     dans_menus = True
     dans_ss_menu_prises_lait = False
     dans_ss_menu_sommeil_bebe = False
@@ -474,96 +503,81 @@ while True:
     menu_suivant = dort
 
     
-    ss_menu_actuel = incrementer_prise_lait
-    ss_menu_suivant = decrementer_prise_lait
-    ss_menu_apres = 'reset'
+    ss_menu_lait_1 = incrementer_prise_lait
+    ss_menu_lait_2 = decrementer_prise_lait
+    ss_menu_lait_3 = 'reset'
+
 
     radio.on()
     radio.config(group=5)
-    
-    while phase_verification_mot_de_passe:
-        mot_de_passe = ['a', 'b', 'a']
-        if verifier_mot_passe():
-            display.show(wifi1)
-            sleep(1000)
-            display.show(wifi2)
-            sleep(1000)
-            cle_session = establish_connexion(motdepasse)
-            display.show(wifi3)
-            sleep(2000)
-            dans_menus = True
-            phase_verification_mot_de_passe = False
 
+
+    #################################
+    #       Menus principaux        #
+    #################################
     
+
     while dans_menus:
         display.show(menu_actuel)
-        sleep(500)
+        repondre_requete_prise_lait()
         
         if button_a.is_pressed():
             transition(menu_actuel, 'disparait')
             transition(menu_suivant,'apparait')
             menu_actuel, menu_suivant = menu_suivant, menu_actuel
-            image_menu_actuel, image_menu_suivant = menu_suivant, menu_actuel
             
         if button_b.is_pressed() and menu_actuel == dort:
+            radio.on() #-----------------------------------------------------------------------------------------------------------------------------------------?
+            send_packet(cle_session, "SOM1", "1")
             dans_menus = False
             dans_ss_menu_sommeil_bebe = True
-            radio.on()
-            send_packet(cle_session, "type euh", "ordre")
-            
             
         if button_b.is_pressed() and menu_actuel == lait:
+            display.show(compteur_prises_lait)
+            sleep(2000)
+            display.clear()
             dans_menus = False
             dans_ss_menu_prises_lait = True
-            send_packet(cle_session , "type lait", str(compteur_prises_lait))
-            display.show(compteur_prises_lait)
-            sleep(1000)
-            display.clear()
-            button_b.was_pressed()
 
 
-        repondre_requete_prise_lait()
+    #################################
+    #   Sous-menus prise de lait    #
+    #################################
 
-    
     if dans_ss_menu_prises_lait:
-        display.show(ss_menu_actuel)
+        display.show(ss_menu_lait_1)
         sleep(1000)
         
     while dans_ss_menu_prises_lait:
-        print(compteur_prises_lait)
+        repondre_requete_prise_lait()
         if button_a.was_pressed():
-                display.clear()
-                if ss_menu_suivant == 'reset':
+                display.clear() # -------------------------------------------------------------------------------------------------------------?
+                if ss_menu_lait_2 == 'reset':
                     display.scroll("reset")
                     display.show("?")
                 else: 
-                    display.show(ss_menu_suivant)
-                ss_menu_actuel, ss_menu_suivant, ss_menu_apres = ss_menu_suivant, ss_menu_apres, ss_menu_actuel   
-            
-        if button_b.was_pressed():
-            if ss_menu_actuel == incrementer_prise_lait:
+                    display.show(ss_menu_lait_2)
+                ss_menu_lait_1, ss_menu_lait_2, ss_menu_lait_3 = ss_menu_lait_2, ss_menu_lait_3, ss_menu_lait_1
+
+        if button_b.is_pressed():
+            if  ss_menu_lait_1 == incrementer_prise_lait:
                 compteur_prises_lait += 1
                 display.show(Image.YES)
                 sleep(500)
-                display.show(ss_menu_actuel)
+                display.show(ss_menu_lait_1)
 
                 
-            if ss_menu_actuel == decrementer_prise_lait and compteur_prises_lait > 0:
+            if ss_menu_lait_1 == decrementer_prise_lait and compteur_prises_lait > 0:
                 compteur_prises_lait -= 1
                 display.show(Image.YES)
                 sleep(500)
-                display.show(ss_menu_actuel)
+                display.show(ss_menu_lait_1)
 
                 
-            if ss_menu_actuel == 'reset' and confirmation_reset():
+            if ss_menu_lait_1 == 'reset' and confirmation_reset():
                 compteur_prises_lait = 0
-                for i in range(0, 5): # Petite animation pour confirmer l'exécution du reset
-                    sleep(250)
-                    display.show(image_confirmation_reussi)
-                    sleep(250)
-                    display.show(image_confirmation4)
-                sleep(500)
-                display.show(ss_menu_actuel)
+                display.show(ss_menu_lait_1) # ---------------------------------------------------------------------------------------------------------?
+                display.show("?")
                     
                 
         if pin_logo.is_touched(): # Permet de revenir aux menus principaux
@@ -571,61 +585,64 @@ while True:
             dans_menus = True
             dans_ss_menu_prises_lait = False
 
-        
-        repondre_requete_prise_lait()
-        
+
+    #################################
+    #   Sous-menus sommeil bébé    #
+    #################################
+
 
     while dans_ss_menu_sommeil_bebe:
-        sleep(1000)
-        message = radio.receive()
-        try:
-            message = receive_packet(message, cle_session)[2]
-            text = message[4:]
+        # sleep(1000) # --------------------------------------------------------------------------------------------------------------------------------?
+        message_recu = radio.receive()
+        if message_recu != None:
+            message_decrypte = receive_packet(message_recu, cle_session)
+            type = message_decrypte[0]
+            text = message_decrypte[2][4:]
+            if type == "SOM2":
 
-            if text == 'tresagite':
-                display.show(image_tres_agite)
-            if text == 'agite':
-                display.show(image_agite)        
-            if text == 'sommeil':
-                display.show(Image.ASLEEP)
-        except:
-            pass
+                if text == 'tresagite':
+                    display.show(image_tres_agite)
+                if text == 'agite':
+                    display.show(image_agite)        
+                if text == 'sommeil':
+                    display.show(Image.ASLEEP)
+
             
-        if pin_logo.is_touched():# Permet de revenir aux menus principaux
+        if pin_logo.is_touched(): # Permet de revenir aux menus principaux
             display.clear()
             dans_menus = True
             dans_ss_menu_sommeil_bebe = False
-            for i in range(0, 5):
-                send_packet(cle_session, "type euh", "stop")
+            for i in range(0, 5): # ----------------------------------------------------------------------------------------------------------------?
+                send_packet(cle_session, "SOM0", "0")
                 sleep(250)
         sleep(1000)
 
 
-    
-        
-
-        
-
-    
 
 
 
 
-# stocker nombres prises de lait
-# 2 images != démarrage
+
+
+
+
+
+
+
+
 # fonctionnalités supplémentaires
 
 # si sommeil tres agite que faire alarme parent ? chanson bebe ?
 
 
-# image plus parlante
+# 
 # meilleur interface pour meilleut comprehension de l utilisateur
 
 # mot de passe sur micro bit bebe
-# establish connexion automatique
+# 
 # sensibilité des mesures sons et mouvements et completer avec chute libre 
 
-
+# type message - fait
 # readme félix
 # commentaire code félix
 # sensibilté capteurs
@@ -635,3 +652,18 @@ while True:
 # vidéo nous tous
 
             
+
+
+
+
+
+
+
+
+
+
+
+
+# tester fonctionnement
+# scripte vidéo
+# readme

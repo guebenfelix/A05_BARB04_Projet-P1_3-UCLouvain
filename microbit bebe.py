@@ -2,6 +2,9 @@ from microbit import *
 import radio
 import random
 
+# --------------------------------------------------------------------------------------
+# Ci-dessous, les images qui seront affichés sur l'écran LED du Micro:bit
+# --------------------------------------------------------------------------------------
 
 image_b = Image("99900:"
                 "90900:"
@@ -10,15 +13,16 @@ image_b = Image("99900:"
                 "99990")
 
 image_agite = Image("00000:"
-                  "09090:"
-                  "00000:"
-                  "99999:"
-                  "00000")
+                    "09090:"
+                    "00000:"
+                    "99999:"
+                    "00000")
+
 image_tres_agite = Image("00000:"
-                       "09090:"
-                       "00000:"
-                       "09990:"
-                       "90009")
+                         "09090:"
+                         "00000:"
+                         "09990:"
+                         "90009")
 
 lune = Image("09990:"
              "99009:"
@@ -26,35 +30,98 @@ lune = Image("09990:"
              "99009:"
              "09990:")
 
-wifi = Image("99900:"
+wifi3 = Image("99900:"
               "00090:"
               "99009:"
               "00909:"
               "90909:")
 
+wifi2 = Image("00000:"
+              "00000:"
+              "99000:"
+              "00900:"
+              "90900:")
 
+wifi1 = Image("00000:"
+              "00000:"
+              "00000:"
+              "00000:"
+              "90000:")
 
-def mesurer_son_et_mouvements(niveau_sonore, marge_de_mouvements, acceleration_initiale):
-     
-    if microphone.sound_level() > niveau_sonore or (marge_de_mouvements) < abs(accelerometer.get_strength() - acceleration_initiale):
+# --------------------------------------------------------------------------------------
+# Ci-dessous, les définitions des fonctions utilisées dans le programme.
+# --------------------------------------------------------------------------------------
+
+def quantite_mouvement(marge_de_mouvements, acceleration_initiale):
+    """
+    Retourne True si il y a eu une certaine quantité de mouvements depuis un certain temps
+    """
+    if marge_de_mouvements < abs(accelerometer.get_strength() - acceleration_initiale):
         return True
+    return False
+
+
+def niveau_sonore_au_dessus_de(seuil):
+    """
+    Retourne True si le niveau sonore mesuré est supérieur à un certain seuil.
+    """
+    if microphone.sound_level() > seuil:
+        return True
+    return False
+
+
+def mesurer_potentielle_chute():
+    """
+    Retourne True en cas de chute.
+    # """
+    if accelerometer.is_gesture('freefall'):
+        return True
+    return False
 
 
 def mesurer_sommeil_bebe():
     acceleration_initiale = accelerometer.get_strength()
-    sleep(1000)# modifie le temps de mise à jour
-    if mesurer_son_et_mouvements(400, 250, acceleration_initiale):
+    sleep(200) # Temps entre la mesure de l'accélaration initiale et les mesures ultérieurs. 
+    if quantite_mouvement(250, acceleration_initiale) or niveau_sonore_au_dessus_de(150) or mesurer_potentielle_chute():
         return('tresagite')
-    if mesurer_son_et_mouvements(60, 13, acceleration_initiale):
+    if quantite_mouvement(13, acceleration_initiale):
         return('agite')
-    if mesurer_son_et_mouvements(-1, 12, acceleration_initiale):
+    if quantite_mouvement(12, acceleration_initiale):
         return('sommeil')
+    return('sommeil')
 
+def verifier_mot_passe():
+    """
+    Vérifie que l'utilisateur rentre le bon mot de passe. Nombres d'essais infinis.
+    """
+    mot_de_passe = ['a', 'b', 'a']
+    mot_passe_rentre = []
 
+    display.scroll("mot de passe")
+    
+    while True:
+        display.show("?")
+        
+        if button_a.was_pressed():
+            mot_passe_rentre.append('a')
+            
+        if button_b.was_pressed():
+            mot_passe_rentre.append('b')
+        
+        if mot_passe_rentre == mot_de_passe:
+            display.show(Image.YES)
+            sleep(1100)
+            return True
+        
+        if len(mot_passe_rentre) == len(mot_de_passe):
+            display.show(Image.NO)
+            mot_passe_rentre.clear()
+            sleep(500)
+            display.clear()
 
 
 # --------------------------------------------------------------------------------------
-# À partir d'ici, les définitions de fonctions servant à crypter la communication
+# À partir d'ici, les définitions des fonctions servant à crypter la communication
 # --------------------------------------------------------------------------------------
 
 
@@ -141,7 +208,6 @@ def send_packet(key, type, content):
     contenu = nonce + content
     message = str(type) + "|" + str(len(contenu)) + "|" + str(contenu)
     message_crypte = vigenere(message, key)
-    print("Ce message a été envoyé : ", message_crypte)
     radio.on()
     radio.config(group=5)
     radio.send(message_crypte)
@@ -179,7 +245,7 @@ def receive_packet(packet_received, key):
     """
     message_decrypte = unpack_data(packet_received, key)
     message_decrypte = message_decrypte.split("|")
-    #print("Décrypter le message et extrait  : ", message_decrypte)
+    print(message_decrypte[2][:4])
     if verifier_nonce(message_decrypte[2][:4]):
         return message_decrypte
     
@@ -198,12 +264,10 @@ def calculate_challenge_response(challenge):
 
 
 def verifier_nonce(nonce_recu):
-        if nonce_recu not in l_nonces_recu:
-            print("Le nonce", nonce_recu,"n'a jamais été recu auparavant")
-            l_nonces_recu.append(nonce_recu)
-            return True
-        print("Le nonce", nonce_recu," a déjà été reçu auparavant")
-        return False
+    if nonce_recu not in l_nonces_recu:
+        l_nonces_recu.append(nonce_recu)
+        return True
+    return False
 
 
 def choisir_nonce():
@@ -211,6 +275,7 @@ def choisir_nonce():
         nonce_candidat = str(random.randint(1000, 9999))
         if nonce_candidat not in l_nonces_utilise:
             return nonce_candidat
+        
     
 #Ask for a new connection with a micro:bit of the same group
 def establish_connexion(key):
@@ -221,34 +286,28 @@ def establish_connexion(key):
     :param (str) key:                  Clé de chiffrement
 	:return (srt)challenge_response:   Réponse au challenge
     """
-
+    display.show(wifi1)
+    sleep(1000)
+    display.show(wifi2)
+    sleep(1000)
     challenge_response = calculate_challenge_response(challenge)
-    print("Calculer une réponse au challenge avec vigenere et le mot de passe, j'obtiens :", challenge_response)
-    print("Envoyé, à travers le message, le challenge :", challenge)
-    print("En attente d'un message ...")
-    send_packet(key, "0x01", challenge)
-    while True:
-        message = radio.receive()
-        if message:
-            print("Reçu le message :", message)
-            message = receive_packet(message, key)
-            print("Le hash de la réponse reçu : ", message[2][4:])
-            print("Et mon hash de la réponse du challenge précédemment calculé : ", hashing(challenge_response))
-            if message[2][4:] == hashing(challenge_response):
-                cle_session = motdepasse + challenge_response
-                print("Les 2 hashs sont identiques")
-                print("Fabriqué une clé de session avec le mot de passe et la réponse du challenge : ", cle_session)
-                return cle_session
+    while True:                      # Vérifie si un message correct a été reçu avant d'(ré)envoyer le challenge
+        message_recu = radio.receive()
+        if message_recu != None:
+            message_decrypte = receive_packet(message_recu, key)
+            if message_decrypte[0] == "0x01":
+                if message_decrypte[2][4:] == hashing(challenge_response):
+                    cle_session = motdepasse + challenge_response
+                    sleep(1000)
+                    display.clear()
+                    display.show(wifi3)
+                    sleep(2000)
+                    return cle_session            
+        else:
+            send_packet(key, "0x01", challenge)
+            sleep(1000)
 
                 
-    
-
-
-
-def main():
-    return True
-
-
 # --------------------------------------------------------------------------------------
 # À partir d'ici, la partie du code s'exécutant
 # --------------------------------------------------------------------------------------
@@ -256,61 +315,68 @@ def main():
 
 l_nonces_utilise = []
 l_nonces_recu = []
-motdepasse = "12345"
+motdepasse = "65482"
 challenge = "98217"
 cle_session = ""
 
 
 display.show(image_b)
-cle_session = establish_connexion(motdepasse)
-display.show(Image.YES)
-sleep(1000)
-display.clear()
 
-
+main = False
+phase_verification_mot_de_passe = True
 phase_mesurer_sommeil = False
 
 
-
-while True:
-    display.show(Image.HAPPY)
+while phase_verification_mot_de_passe:
     if button_b.was_pressed():
-        send_packet(cle_session, "adef", "vouloir")
+        if verifier_mot_passe():
+            cle_session = establish_connexion(motdepasse)
+            phase_verification_mot_de_passe = False
+            main = True
 
+            
+while main:
+    display.show(Image.HAPPY)
     
     message = radio.receive()
-    try:
+    if message:
         message = receive_packet(message, cle_session)
         type = message[0]
-        print(message)
         text = message[2][4:]
-        if text == "ordre":
-            phase_mesurer_sommeil = True
-        if type == "compte_prise_lait":
+        
+        if type == "SOM1":
+            phase_mesurer_sommeil = int(text) # = True
+        if type == "LAI2":
             display.show(text)
-            sleep(5000)
-            display.clear()
-    except:
-        pass
-
+            sleep(2000)
+    
+    
+    if button_b.is_pressed():
+        send_packet(cle_session, "LAI1", "")
+        sleep(500)
+        
+    
+    #################################
+    #     Mesurer état sommeil      #
+    #################################
+    
+    
     if phase_mesurer_sommeil:
         display.show(lune)
-    while phase_mesurer_sommeil: # analyser le sommeil
+    while phase_mesurer_sommeil: # Envoie l'état de sommeil mesuré puis vérifie si un message a été reçu.
         sleep(1000)
         message_etat_sommeil = mesurer_sommeil_bebe()
-        print(message_etat_sommeil)
-        send_packet(cle_session, "a définir", message_etat_sommeil)
-        display.scroll("..")
-        display.clear()
+        send_packet(cle_session, "SOM2", message_etat_sommeil)
+
         
-        message = radio.receive()# arrêter d'analyser les sommeil
-        try:
-            message = receive_packet(message, cle_session)[2]
-            text = message[4:]
-            if text == "stop":
-                phase_mesurer_sommeil = False
-        except:
-            pass
+        message_recu = radio.receive()
+        if message_recu != None:
+            message_decrypte = receive_packet(message_recu, cle_session)
+            type = message_decrypte[0]
+            text = message_decrypte[2][4:]
+            
+            if type == "SOM0":
+                phase_mesurer_sommeil = int(text) # = False
 
 
 
@@ -318,8 +384,3 @@ while True:
 
 
 
-
-
-
-
-    
