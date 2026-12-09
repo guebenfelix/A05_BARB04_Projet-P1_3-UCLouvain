@@ -1,6 +1,7 @@
 from microbit import *
 import radio
 import random
+import music
 
 # --------------------------------------------------------------------------------------
 # Ci-dessous, les images qui seront affichés sur l'écran LED du Micro:bit
@@ -178,6 +179,12 @@ image_tres_agite = Image("00000:"
                          "09990:"
                          "90009")
 
+image_accident = Image("00900:"
+                       "00900:"
+                       "00900:"
+                       "00000:"
+                       "00900")
+
 images_confirmation = [image_confirmation1, image_confirmation2, image_confirmation3, image_confirmation4]
 
 
@@ -212,6 +219,8 @@ def confirmation_reset():
 def transition(image, changement):
     """
     Fait progressivement disparaitre une image puis apparaitre une autre.
+    image : une image
+    changement : un des deux strings "disparait" ou "apparait"
     """
     l_lait = [laitfade0, laitfade1, laitfade2, laitfade3, laitfade4]
     l_dort = [dortfade0, dortfade1, dortfade2, dortfade3, dortfade4]
@@ -451,6 +460,7 @@ def establish_connexion(key):
 def verifier_nonce(nonce_recu):
         """
         Vérifie que le nonce fourni en paramètre n'est pas un nonce déjà reçu.
+        nonce_recu : un string 
         """
         if nonce_recu not in l_nonces_recu:
             l_nonces_recu.append(nonce_recu)
@@ -479,6 +489,7 @@ cle_session = ""
 
 
 compteur_prises_lait = 0
+alarme = (["A4:4", "E4:4", "A4:4", "E4:4"])
 
 
 verification_mot_de_passe = True
@@ -592,78 +603,29 @@ while mot_de_passe_correct:
 
 
     while dans_ss_menu_sommeil_bebe:
-        # sleep(1000) # --------------------------------------------------------------------------------------------------------------------------------?
         message_recu = radio.receive()
-        if message_recu != None:
-            message_decrypte = receive_packet(message_recu, cle_session)
-            type = message_decrypte[0]
-            text = message_decrypte[2][4:]
-            if type == "SOM2":
-
-                if text == 'tresagite':
-                    display.show(image_tres_agite)
-                if text == 'agite':
-                    display.show(image_agite)        
-                if text == 'sommeil':
-                    display.show(Image.ASLEEP)
-
+        try:
+            if message_recu != None:
+                message_decrypte = receive_packet(message_recu, cle_session)
+                type = message_decrypte[0]
+                text = message_decrypte[2][4:]
+                if type == "SOM2":
+    
+                    if text == 'agite':
+                        display.show(image_agite)        
+                    if text == 'sommeil':
+                        display.show(Image.ASLEEP)
+                    if text == 'tresagite':
+                        while not button_b.is_pressed():
+                            display.show(image_accident)
+                            music.play(alarme, wait=False)
+        except:
+            pass
+                            
             
         if pin_logo.is_touched(): # Permet de revenir aux menus principaux
             display.clear()
             dans_menus = True
             dans_ss_menu_sommeil_bebe = False
-            for i in range(0, 5): # ----------------------------------------------------------------------------------------------------------------?
-                send_packet(cle_session, "SOM0", "0")
-                sleep(250)
+            send_packet(cle_session, "SOM0", "0")
         sleep(1000)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# fonctionnalités supplémentaires
-
-# si sommeil tres agite que faire alarme parent ? chanson bebe ?
-
-
-# 
-# meilleur interface pour meilleut comprehension de l utilisateur
-
-# mot de passe sur micro bit bebe
-# 
-# sensibilité des mesures sons et mouvements et completer avec chute libre 
-
-# type message - fait
-# readme félix
-# commentaire code félix
-# sensibilté capteurs
-
-# rapport tom
-# power point reho
-# vidéo nous tous
-
-            
-
-
-
-
-
-
-
-
-
-
-
-
-# tester fonctionnement
-# scripte vidéo
-# readme

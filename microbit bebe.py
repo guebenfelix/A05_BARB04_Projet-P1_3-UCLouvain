@@ -1,6 +1,8 @@
 from microbit import *
 import radio
 import random
+import log
+import music
 
 # --------------------------------------------------------------------------------------
 # Ci-dessous, les images qui seront affichés sur l'écran LED du Micro:bit
@@ -54,7 +56,9 @@ wifi1 = Image("00000:"
 
 def quantite_mouvement(marge_de_mouvements, acceleration_initiale):
     """
-    Retourne True si il y a eu une certaine quantité de mouvements depuis un certain temps
+    Retourne True si il y a eu une certaine quantité de mouvements depuis un certain temps.
+    marge_de_mouvements : un entier
+    acceleration_initial : un entier
     """
     if marge_de_mouvements < abs(accelerometer.get_strength() - acceleration_initiale):
         return True
@@ -64,6 +68,7 @@ def quantite_mouvement(marge_de_mouvements, acceleration_initiale):
 def niveau_sonore_au_dessus_de(seuil):
     """
     Retourne True si le niveau sonore mesuré est supérieur à un certain seuil.
+    seuil : un entier compris entre 0 et 255
     """
     if microphone.sound_level() > seuil:
         return True
@@ -72,23 +77,25 @@ def niveau_sonore_au_dessus_de(seuil):
 
 def mesurer_potentielle_chute():
     """
-    Retourne True en cas de chute.
-    # """
+    Retourne True si l'accéléromètre détecte une chute.
+    """
     if accelerometer.is_gesture('freefall'):
         return True
     return False
 
 
 def mesurer_sommeil_bebe():
+    """
+    Retourne l'état de sommeil du bébé sous forme d'un string.
+    """
     acceleration_initiale = accelerometer.get_strength()
-    sleep(200) # Temps entre la mesure de l'accélaration initiale et les mesures ultérieurs. 
-    if quantite_mouvement(250, acceleration_initiale) or niveau_sonore_au_dessus_de(150) or mesurer_potentielle_chute():
+    sleep(500) # Temps entre la mesure de l'accélaration initiale et les mesures ultérieurs. 
+    if mesurer_potentielle_chute() or quantite_mouvement(200, acceleration_initiale) or niveau_sonore_au_dessus_de(50): 
         return('tresagite')
-    if quantite_mouvement(13, acceleration_initiale):
+    if quantite_mouvement(80, acceleration_initiale):
         return('agite')
-    if quantite_mouvement(12, acceleration_initiale):
+    if quantite_mouvement(0, acceleration_initiale):
         return('sommeil')
-    return('sommeil')
 
 def verifier_mot_passe():
     """
@@ -264,6 +271,10 @@ def calculate_challenge_response(challenge):
 
 
 def verifier_nonce(nonce_recu):
+    """
+    Vérifie que le nonce fourni en paramètre n'est pas un nonce déjà reçu.
+    nonce_recu : un string 
+    """
     if nonce_recu not in l_nonces_recu:
         l_nonces_recu.append(nonce_recu)
         return True
@@ -271,6 +282,9 @@ def verifier_nonce(nonce_recu):
 
 
 def choisir_nonce():
+    """
+    Retourne un nonce aléatoire de 4 chiffres différent des nonces précédemment utilisés.
+    """
     while True:
         nonce_candidat = str(random.randint(1000, 9999))
         if nonce_candidat not in l_nonces_utilise:
@@ -320,12 +334,17 @@ challenge = "98217"
 cle_session = ""
 
 
-display.show(image_b)
+berceuse=(["C4:4", "C4:4", "G4:4", "G4:4",
+              "A4:4", "A4:4", "G4:8",
+              "F4:4", "F4:4", "E4:4", "E4:4"])
+
+music.set_tempo(bpm=90)
 
 main = False
 phase_verification_mot_de_passe = True
 phase_mesurer_sommeil = False
 
+display.show(image_b)
 
 while phase_verification_mot_de_passe:
     if button_b.was_pressed():
@@ -359,16 +378,27 @@ while main:
     #################################
     #     Mesurer état sommeil      #
     #################################
-    
+
     
     if phase_mesurer_sommeil:
         display.show(lune)
     while phase_mesurer_sommeil: # Envoie l'état de sommeil mesuré puis vérifie si un message a été reçu.
         sleep(1000)
-        message_etat_sommeil = mesurer_sommeil_bebe()
-        send_packet(cle_session, "SOM2", message_etat_sommeil)
+        try:
+            message_etat_sommeil = mesurer_sommeil_bebe()
+            send_packet(cle_session, "SOM2", message_etat_sommeil)
+        except:
+            pass
+            
+        log.set_labels('etat_sommeil', timestamp=log.SECONDS)
+        if message_etat_sommeil == 'sommeil':
+            log.add({'etat_sommeil': 1})
+        elif message_etat_sommeil == 'agite':
+            log.add({'etat_sommeil': 2})
+        elif message_etat_sommeil == 'tresagite':
+            music.play(berceuse)
+            log.add({'etat_sommeil': 3})
 
-        
         message_recu = radio.receive()
         if message_recu != None:
             message_decrypte = receive_packet(message_recu, cle_session)
@@ -377,10 +407,3 @@ while main:
             
             if type == "SOM0":
                 phase_mesurer_sommeil = int(text) # = False
-
-
-
-
-
-
-

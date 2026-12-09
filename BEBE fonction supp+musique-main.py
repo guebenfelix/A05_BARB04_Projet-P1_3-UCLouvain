@@ -322,9 +322,11 @@ challenge = "98217"
 cle_session = ""
 
 log.set_labels('etat_sommeil', timestamp=log.SECONDS)
+
 berceuse=(["C4:4", "C4:4", "G4:4", "G4:4",
-              "A4:4", "A4:4", "G4:8",
-              "F4:4", "F4:4", "E4:4", "E4:4"])
+           "A4:4", "A4:4", "G4:8", "F4:4",
+           "F4:4", "E4:4", "E4:4"])
+
 music.set_tempo(bpm=90)
 
 display.show(image_b)
@@ -374,9 +376,7 @@ while main:
     while phase_mesurer_sommeil: # Envoie l'état de sommeil mesuré puis vérifie si un message a été reçu.
         sleep(1000)
         message_etat_sommeil = mesurer_sommeil_bebe()
-        if message_etat_sommeil == 'sommeil':
-            log.add({'etat_sommeil': 1})
-        elif message_etat_sommeil == 'agite':
+        if message_etat_sommeil == 'agite':
             log.add({'etat_sommeil': 2})
         elif message_etat_sommeil == 'tresagite':
             log.add({'etat_sommeil': 3})
