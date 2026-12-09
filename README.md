@@ -1,16 +1,3 @@
-quoi
-
-porquoi
-
-comment
-
-
-
-installer et lancer le projet
-
-
-utiliser le projet
-
 Bienvenue dans le manuel d'utilisation du **be:bi'**!
 
 # Table des matières
@@ -59,7 +46,7 @@ Vos **be:bi's** sont protégés par un mot de passe commun, il faudra le rentrer
 
 Le mot de passe consiste en une séquence d'appuis sur les bouttons A et B.
 
-Voici le mot de passe : **A**, **B**, **A**, **[A CHANGER]**<br/></br>
+Voici le mot de passe : **A**, **B**, **A**<br/></br>
 
 Rentrez le mot de passe sur les 2 **be:bi's**.    
 Une image de confirmation apparaitra après avoir rentré le mot de passe.
@@ -76,7 +63,7 @@ Si, après 1 minute, l'image de réseau ne disparait pas, c'est qu'il y a un pro
 
 ## Le **be:bi'** des parents
 Le **be:bi'** destiné aux parents regroupe la majorité des fonctionnalités.   
-Il est reconnaisable à l'image "P" s'affichant à son démarrage tandis que le **be:bi'** destiné au bébé affiche un grand sourire **[A REECRIRE]**.
+Il est reconnaisable à l'image "P" s'affichant à son démarrage tandis que le **be:bi'** destiné au bébé affiche une image de visage souriant.
 
 Le **be:bi'** des parents possède 2 menus principaux: 
 - Un menu "Prise de lait" permettant de comptabiliser le nombres de prises de lait du bébé.
@@ -95,7 +82,7 @@ Appuyez sur le bouton-logo **micro:bit** situé au-dessus de l'écran LED vous f
 ## Le **be:bi'** du bébé
 
 Le **be:bi'** destiné au bébé possède moins de fonctionnalités.
-Il est reconnaisable à l'image "B" s'affichant à son démarrage et à l'image de grand sourire qu'il affiche par la suite. **[A REECRIRE]**
+Il est reconnaisable à l'image "B" s'affichant à son démarrage et à l'image  de visage souriant qu'il affiche par la suite.
 
 Le **be:bi'** du bébé ne possède pas de menus.    
 Celui-ci permet de consulter le nombres de prises de lait enregistré sur le **be:bi'** des parents.    
@@ -103,7 +90,7 @@ En appuyant sur le bouton B, le **be:bi'** du bébé affichera pendant quelques 
 
 Le **be:bi'** du bébé peut mesurer le sommeil du bébé et le communiquer au **be:bi'** des parents lorsque celui-ci lui ordonne. 
 
-Jouer chanson bébé quand très agité .... **[A REECRIRE]**<br/><br/><br/>
+Le **be:bi'** du bébé peut également jouer une berceuse lorsque le bébé est très agité.<br/><br/><br/>
 
 # Fonctionnalités des **be:bi's**
 Voici les explications, en détails, de l'utilisation des différentes fonctionnalités.
@@ -138,8 +125,11 @@ Le **be:bi's** des parents et du bébé se coordonnent automatiquement pour anal
 
  Le **be:bi'** des parents affichera, par une image, l'état de sommeil du bébé : 
 - Une image de tête endormi signifie que l'enfant dort paisiblement.
-- Une image de tête agité signifie que l'enfant est un peu agité. De la Musqiue **[A REECRIRE]**
-- Une image d'alerte signifie que le bébé est en train de pleurer ou a affectué un mouvement très brusque (pouvant être synonyme d'une chute).
+- Une image de tête agité signifie que l'enfant est un peu agité.
+- Une image de point d'exclamation ainsi qu'une alarme sonore signifie que le bébé est en train de pleurer ou a affectué un mouvement très brusque (pouvant être synonyme d'une chute). 
+Après que le bébé ait été réconforté, il faudra appuyer sur le bouton B pour éteindre l'alarme.
+
+Note : une berceuse sera joué lorsque le **be:bi'** du bébé détecte un état de sommeil très agité.
 
 **<u>Retournez dans les menus principaux/Sortir des sous-menus</u>**    
 Dans le **be:bi'** des parents, que vous soyez dans un sous-menus ou un menu principal, appuyer sur le bouton-logo **micro:bit** vous fera revenir aux menus principaux.
@@ -149,4 +139,17 @@ Dans le **be:bi'** des parents, que vous soyez dans un sous-menus ou un menu pri
 
 
 # Fonctionnalités supplémentaires
-Le sommeil des bébés évoluant beaucoup au cours de ces premiers mois de vie, il est très informatif pour les parents de connaitre
+Le sommeil des bébés évoluant beaucoup au cours de ces premiers mois de vie, il peut être très informatif pour les parents de connaitre le profil de sommeil de leur bébé.
+
+Ainsi, vos **be:bi's** vous permettent de visualiser, au moyen d'un graphique, une nuit de sommeil de votre bébé.
+<br/><br/>
+
+## Utiliser la fonctionnalité supplémentaire
+Pour accéder au graphique de l'état de sommeil de votre bébé :
+
+1) Branchez le **be:bi'** du bébé à votre ordinateur.
+2) Dans l'explorateur de fichiers, allez dans le dossier "MICROBIT".
+3) Ouvrez le fichier "MY_DATA.HTM". Une fenêtre dans un navigateur web s'ouvrira.
+4) Cliquez sur le bouton "Visual Preview".
+
+Note : Pour visualiser le graphique, il faudra au préalable avoir surveiller l'état de sommeil du bébé avec les **be:bi's**.
